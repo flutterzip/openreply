@@ -430,6 +430,15 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
     orderBy: { createdAt: "asc" },
   });
 
+  // Any-post campaigns are the fallback: a post with its own campaign uses only
+  // that one, so a comment never gets two public replies or competing DMs.
+  const hasPostCampaign = automations.some((a) => !a.matchAnyPost);
+  if (hasPostCampaign) {
+    for (let i = automations.length - 1; i >= 0; i--) {
+      if (automations[i].matchAnyPost) automations.splice(i, 1);
+    }
+  }
+
   // Set once this job has left the comment's DM to another job: it was held for
   // later (the requeued job runs every campaign again) or another job already
   // holds its slot. Public replies still go out for the remaining campaigns.
