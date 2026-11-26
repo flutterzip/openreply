@@ -1,0 +1,101 @@
+# FlutterZip's OpenReply on the shared server (jobhub-prod), in ~deployer/openreply with .env beside it.
+#   docker compose -p openreply up -d
+# Published on 127.0.0.1:8097 only, behind the host nginx for flutterzip.siteownr.com.
+# Memory caps keep it from starving the server's other apps (no swap on this box).
+name: openreply
+
+x-logging: &logging
+  driver: local
+  options: { max-size: "10m", max-file: "3" }
+
+x-app: &app
+  image: ghcr.io/flutterzip/openreply:${OR_TAG:-latest}
+  restart: unless-stopped
+  logging: *logging
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD}@postgres:5432/openreply
+    REDIS_URL: redis://redis:6379
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 160m
+    shm_size: 64m
+    environment:
+      POSTGRES_DB: openreply
+      POSTGRES_USER: openreply
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40", "-c", "work_mem=2MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openreply -d openreply"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 64m
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "48mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *app
+    mem_limit: 448m
+    pids_limit: 128
+    environment:
+      DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD}@postgres:5432/openreply
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=320
+    command: ["sh", "-c", "npx prisma migrate deploy && exec npm run start"]
+    ports:
+      - "127.0.0.1:8097:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  worker:
+    <<: *app
+    mem_limit: 320m
+    pids_limit: 64
+    environment:
+      DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD}@postgres:5432/openreply
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=224
+    command: ["npm", "run", "worker"]
+
+  cron:
+    <<: *app
+    mem_limit: 48m
+    pids_limit: 16
+    environment:
+      DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD}@postgres:5432/openreply
+      REDIS_URL: redis://redis:6379
+      CRON_BASE_URL: http://web:3000
+    command: ["sh", "scripts/cron.sh"]
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:

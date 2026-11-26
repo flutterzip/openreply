@@ -41,3 +41,17 @@ jobs:
             ghcr.io/flutterzip/openreply:sha-${{ steps.sha.outputs.short }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The org keeps packages private, so the server can't pull from GHCR. It loads this tarball instead
+      # (gh run download, then scp and docker load).
+      - name: Save image tarball
+        run: |
+          docker pull ghcr.io/flutterzip/openreply:sha-${{ steps.sha.outputs.short }}
+          docker save ghcr.io/flutterzip/openreply:sha-${{ steps.sha.outputs.short }} | gzip -1 > openreply-image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openreply-image
+          path: openreply-image.tar.gz
+          retention-days: 7
+          compression-level: 0
