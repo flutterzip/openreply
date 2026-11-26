@@ -508,6 +508,81 @@ export async function sendCommentReply(
   return handleResponse(response);
 }
 
+export interface ModerationComment {
+  id: string;
+  text: string;
+  username?: string;
+  timestamp: string;
+  hidden?: boolean;
+  like_count?: number;
+  replies?: { data?: ModerationComment[] };
+}
+
+/** Comments on one of the account's own posts, newest first, with replies, for the Comments page. */
+export async function getCommentsForModeration(
+  auth: MetaAuth,
+  mediaId: string
+): Promise<ModerationComment[]> {
+  const url = new URL(`${instagramGraphBase(auth)}/${mediaId}/comments`);
+  url.searchParams.set(
+    "fields",
+    "id,text,username,timestamp,hidden,like_count,replies{id,text,username,timestamp,hidden}"
+  );
+  url.searchParams.set("limit", "50");
+  const response = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${tokenOf(auth)}` },
+    cache: "no-store",
+  });
+  const data = await handleResponse<{ data: ModerationComment[] }>(response);
+  return data.data ?? [];
+}
+
+/** A new top-level comment on one of the account's own posts. */
+export async function createMediaComment(
+  auth: MetaAuth,
+  mediaId: string,
+  message: string
+): Promise<{ id: string }> {
+  const response = await fetch(`${instagramGraphBase(auth)}/${mediaId}/comments`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${tokenOf(auth)}`,
+    },
+    body: JSON.stringify({ message }),
+  });
+  return handleResponse(response);
+}
+
+/** Hide or unhide a comment on the account's own media. */
+export async function setCommentHidden(
+  auth: MetaAuth,
+  commentId: string,
+  hide: boolean
+): Promise<{ success: boolean }> {
+  const response = await fetch(`${instagramGraphBase(auth)}/${commentId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${tokenOf(auth)}`,
+    },
+    body: JSON.stringify({ hide }),
+  });
+  return handleResponse(response);
+}
+
+/** Delete a comment on the account's own media (or the account's own reply). */
+export async function deleteComment(
+  auth: MetaAuth,
+  commentId: string
+): Promise<{ success: boolean }> {
+  const response = await fetch(`${instagramGraphBase(auth)}/${commentId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${tokenOf(auth)}` },
+  });
+  return handleResponse(response);
+}
+
 export async function getMediaComments(
   auth: MetaAuth,
   mediaId: string
