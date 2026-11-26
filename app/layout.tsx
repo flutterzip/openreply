@@ -3,9 +3,9 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OpenReply - Open source Instagram comment-to-DM automation",
+  title: "FlutterZip - Instagram comment-to-DM automation",
   description:
-    "A free, self-hosted ManyChat alternative. Send an Instagram DM automatically when someone comments a keyword on your post or reel, using the official Meta API.",
+    "FlutterZip sends an Instagram DM automatically when someone comments a keyword on a FlutterZip post or reel, using the official Meta API.",
   keywords: [
     "instagram automation",
     "comment to DM",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "OpenReply",
+    title: "FlutterZip",
     statusBarStyle: "black-translucent",
   },
   icons: {

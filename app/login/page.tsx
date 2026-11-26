@@ -3,7 +3,6 @@ import { getI18n } from "@/lib/i18n/server";
 import { getCampaignTemplate } from "@/lib/templates/campaign-templates";
 import { DemoNotice } from "@/components/demo-notice";
 import { isPublicDemoHost } from "@/lib/env";
-import { LogoMark } from "@/components/site/logo";
 import { siteClass } from "@/components/site/shell";
 import Link from "next/link";
 import { ArrowUpRightIcon, CaretLeftIcon } from "@/components/site/icons";
@@ -15,7 +14,7 @@ const SETUP_DOCS_URL = `${GITHUB_URL}/blob/main/docs/setup.md`;
 export async function generateMetadata() {
   const { t } = await getI18n();
   return {
-    title: t("Login - OpenReply"),
+    title: t("Login - FlutterZip"),
     description: t("Sign in to manage Instagram comment-to-DM campaigns."),
   };
 }
@@ -41,7 +40,7 @@ export default async function LoginPage({
             <div className="auth-head">
               <h1 className="heading-5">{t("Sign-in is off on this demo")}</h1>
               <p className="body-6">
-                {t("This is the public demo — it doesn’t create real accounts or send DMs. To use OpenReply for real, clone it and run your own instance with your own Meta app and domain.")}
+                {t("This is the public demo — it doesn’t create real accounts or send DMs. To use FlutterZip for real, clone it and run your own instance with your own Meta app and domain.")}
               </p>
             </div>
             <a
@@ -76,9 +75,9 @@ export default async function LoginPage({
 
   return (
     <div className={`${siteClass} auth`}>
-      <Link href="/" className="auth-back body-5">
-        <CaretLeftIcon /> Back to home
-      </Link>
+      <a href="https://flutterzip.com" className="auth-back body-5">
+        <CaretLeftIcon /> flutterzip.com
+      </a>
       <div style={{ width: "100%", maxWidth: 416 }}>
         <DemoNotice variant="panel" />
         <div className="auth-card">
@@ -89,8 +88,8 @@ export default async function LoginPage({
                   t("Check your email")
                 ) : (
                   <>
-                    <LogoMark className="wordmark-mark" />
-                    <span>OpenReply</span>
+                    <img src="/flutterzip-mark.png" alt="" className="wordmark-mark" style={{ borderRadius: 8 }} />
+                    <span>FlutterZip</span>
                   </>
                 )}
               </h1>
